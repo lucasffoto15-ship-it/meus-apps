@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Faturamento</title>
+<style>
+:root{--bg:#f4f5fb;--card:#fff;--text:#111827;--muted:#6b7280;--line:#e5e7eb;--brand:#16a34a;--brand2:#22c55e;--warn:#f59e0b;--danger:#ef4444;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0f14;--card:#151b23;--text:#f3f4f6;--muted:#9ca3af;--line:#263040}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:16px 16px 100px}
+button{font:inherit;cursor:pointer;border:0}
+.hero{background:linear-gradient(135deg,var(--brand),#0d9488);color:#fff;border-radius:22px;padding:18px;box-shadow:0 10px 30px rgba(22,163,74,.28)}
+.month{display:flex;align-items:center;justify-content:space-between}
+.month button{background:rgba(255,255,255,.18);color:#fff;width:36px;height:36px;border-radius:50%;font-size:18px}
+.month b{font-size:17px}
+.month b::first-letter{text-transform:uppercase}
+.total{font-size:36px;font-weight:800;margin:14px 0 2px;letter-spacing:-.5px}
+.sub{opacity:.85;font-size:14px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.split div{background:rgba(255,255,255,.16);border-radius:14px;padding:10px 12px}
+.split small{display:block;opacity:.85;font-size:12px}
+.split strong{font-size:17px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-top:16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.card h2{font-size:15px;margin:0 0 12px;color:var(--muted);font-weight:600}
+.chart{display:flex;align-items:flex-end;gap:10px;height:130px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bar i{display:block;width:100%;border-radius:8px 8px 4px 4px;background:linear-gradient(180deg,var(--brand2),var(--brand));min-height:4px;transition:height .4s}
+.bar.cur i{background:linear-gradient(180deg,#34d399,#0d9488)}
+.bar span{font-size:11px;color:var(--muted);text-transform:capitalize}
+.item{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}
+.dot{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px;flex:none;background:rgba(34,197,94,.14)}
+.dot.p{background:rgba(245,158,11,.16)}
+.info{flex:1;min-width:0}
+.info b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info small{color:var(--muted)}
+.val{text-align:right;font-weight:700}
+.val small{display:block;font-weight:500;font-size:12px}
+.ok{color:var(--brand)}.pend{color:var(--warn)}
+.empty{color:var(--muted);text-align:center;padding:18px 0}
+.actions{display:flex;gap:10px;margin-top:16px}
+.actions button{flex:1;background:var(--card);color:var(--text);padding:12px;border-radius:14px;font-size:14px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.fab{position:fixed;right:20px;bottom:24px;width:60px;height:60px;border-radius:50%;background:var(--brand);color:#fff;font-size:32px;box-shadow:0 8px 22px rgba(22,163,74,.45)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;z-index:9}
+.modal.show{display:flex}
+.panel{background:var(--card);width:100%;border-radius:22px 22px 0 0;padding:20px 18px 30px;max-width:560px;margin:0 auto}
+.panel h3{margin:0 0 14px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}
+input,select{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{padding:12px;border-radius:12px;background:var(--bg);color:var(--text);border:1px solid var(--line)}
+.seg button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.row2{display:flex;gap:10px;margin-top:18px}
+.row2 button{flex:1;padding:14px;border-radius:14px;font-weight:700}
+.save{background:var(--brand);color:#fff}.cancel{background:var(--bg);color:var(--text)}
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="month"><button id="prev">‹</button><b id="mLabel"></b><button id="next">›</button></div>
+  <div class="total" id="total">R$ 0,00</div>
+  <div class="sub" id="count">0 lançamentos</div>
+  <div class="split">
+    <div><small>Recebido</small><strong id="rec">R$ 0,00</strong></div>
+    <div><small>A receber</small><strong id="pen">R$ 0,00</strong></div>
+  </div>
+</div>
+
+<div class="card"><h2>Últimos 6 meses</h2><div class="chart" id="chart"></div></div>
+<div class="card"><h2>Lançamentos do mês</h2><div id="list"></div></div>
+
+<div class="actions">
+  <button id="exp">⬇️ Exportar dados</button>
+  <button id="imp">⬆️ Importar dados</button>
+</div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<button class="fab" id="add">+</button>
+
+<div class="modal" id="modal"><div class="panel">
+  <h3 id="mTitle">Novo lançamento</h3>
+  <label>Descrição</label><input id="fDesc" placeholder="Ex.: Consultoria cliente X">
+  <label>Valor (R$)</label><input id="fVal" inputmode="decimal" placeholder="0,00">
+  <label>Data</label><input id="fDate" type="date">
+  <label>Categoria</label>
+  <select id="fCat"><option>Serviço</option><option>Produto</option><option>Assinatura</option><option>Outros</option></select>
+  <label>Situação</label>
+  <div class="seg"><button data-s="ok" class="on">✅ Recebido</button><button data-s="p">⏳ A receber</button></div>
+  <div class="row2"><button class="cancel" id="cancel">Cancelar</button><button class="save" id="save">Salvar</button></div>
+</div></div>
+
+<script>
+const KEY = 'faturamento.v1';
+let items = JSON.parse(localStorage.getItem(KEY) || '[]');
+let view = new Date(); view.setDate(1);
+let editId = null, status = 'ok';
+const $ = s => document.querySelector(s);
+const brl = n => n.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+const ym = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+const save = () => localStorage.setItem(KEY, JSON.stringify(items));
+const icons = {'Serviço':'🛠️','Produto':'📦','Assinatura':'🔁','Outros':'💵'};
+
+function render(){
+  const key = ym(view);
+  $('#mLabel').textContent = view.toLocaleDateString('pt-BR', {month:'long', year:'numeric'});
+  const month = items.filter(i => i.date.slice(0,7) === key).sort((a,b) => b.date.localeCompare(a.date));
+  const sum = arr => arr.reduce((s,i) => s + i.value, 0);
+  $('#total').textContent = brl(sum(month));
+  $('#rec').textContent = brl(sum(month.filter(i => i.status === 'ok')));
+  $('#pen').textContent = brl(sum(month.filter(i => i.status === 'p')));
+  $('#count').textContent = month.length + (month.length === 1 ? ' lançamento' : ' lançamentos');
+
+  const months = [];
+  for (let k = 5; k >= 0; k--){ const d = new Date(view); d.setMonth(d.getMonth() - k); months.push(d); }
+  const totals = months.map(d => sum(items.filter(i => i.date.slice(0,7) === ym(d))));
+  const max = Math.max(...totals, 1);
+  $('#chart').innerHTML = months.map((d,i) => `<div class="bar ${i === 5 ? 'cur' : ''}"><i style="height:${Math.max(3, totals[i]/max*100)}%"></i><span>${d.toLocaleDateString('pt-BR',{month:'short'}).replace('.','')}</span></div>`).join('');
+
+  $('#list').innerHTML = month.length ? month.map(i => `
+    <div class="item" data-id="${i.id}">
+      <div class="dot ${i.status === 'p' ? 'p' : ''}">${icons[i.cat] || '💵'}</div>
+      <div class="info"><b>${i.desc.replace(/</g,'&lt;')}</b><small>${new Date(i.date+'T12:00').toLocaleDateString('pt-BR')} · ${i.cat}</small></div>
+      <div class="val">${brl(i.value)}<small class="${i.status === 'ok' ? 'ok' : 'pend'}">${i.status === 'ok' ? 'Recebido' : 'A receber'}</small></div>
+    </div>`).join('') : '<div class="empty">Nenhum lançamento neste mês.<br>Toque em + para adicionar.</div>';
+}
+
+function openForm(item){
+  editId = item ? item.id : null;
+  $('#mTitle').textContent = item ? 'Editar lançamento' : 'Novo lançamento';
+  $('#fDesc').value = item ? item.desc : '';
+  $('#fVal').value = item ? item.value.toFixed(2).replace('.',',') : '';
+  $('#fDate').value = item ? item.date : new Date().toISOString().slice(0,10);
+  $('#fCat').value = item ? item.cat : 'Serviço';
+  setStatus(item ? item.status : 'ok');
+  $('#save').textContent = 'Salvar';
+  $('#cancel').textContent = item ? 'Excluir' : 'Cancelar';
+  $('#modal').classList.add('show');
+}
+function setStatus(s){ status = s; document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); }
+document.querySelector('.seg').onclick = e => { const b = e.target.closest('button'); if (b) setStatus(b.dataset.s); };
+
+$('#add').onclick = () => openForm();
+$('#list').onclick = e => { const it = e.target.closest('.item'); if (it) openForm(items.find(i => i.id === it.dataset.id)); };
+$('#modal').onclick = e => { if (e.target.id === 'modal') $('#modal').classList.remove('show'); };
+$('#cancel').onclick = () => {
+  if (editId && confirm('Excluir este lançamento?')) { items = items.filter(i => i.id !== editId); save(); render(); }
+  $('#modal').classList.remove('show');
+};
+$('#save').onclick = () => {
+  const value = parseFloat($('#fVal').value.replace(/\./g,'').replace(',','.'));
+  const desc = $('#fDesc').value.trim();
+  if (!desc || !(value > 0)) return alert('Preencha a descrição e um valor maior que zero.');
+  const data = {desc, value, date: $('#fDate').value, cat: $('#fCat').value, status};
+  if (editId) Object.assign(items.find(i => i.id === editId), data);
+  else items.push({id: Date.now().toString(36), ...data});
+  save();
+  const d = new Date(data.date + 'T12:00'); view = new Date(d.getFullYear(), d.getMonth(), 1);
+  $('#modal').classList.remove('show'); render();
+};
+$('#prev').onclick = () => { view.setMonth(view.getMonth() - 1); render(); };
+$('#next').onclick = () => { view.setMonth(view.getMonth() + 1); render(); };
+
+$('#exp').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(items, null, 2)], {type:'application/json'}));
+  a.download = 'faturamento-dados.json'; a.click();
+};
+$('#imp').onclick = () => $('#file').click();
+$('#file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const arr = JSON.parse(await f.text()); if (!Array.isArray(arr)) throw 0;
+    if (confirm(`Importar ${arr.length} lançamentos? Isso substitui os atuais.`)) { items = arr; save(); render(); }
+  } catch(_){ alert('Arquivo inválido.'); }
+  e.target.value = '';
+};
+render();
+</script>
+</body>
+</html>
